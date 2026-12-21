@@ -15,11 +15,16 @@ export function readConfig() {
   try { return JSON.parse(fs.readFileSync(CONFIG, "utf8")); } catch { return {}; }
 }
 export function saveConfig(patch) {
-  fs.mkdirSync(HOME, { recursive: true });
   const next = { ...readConfig(), ...patch };
-  fs.writeFileSync(CONFIG, JSON.stringify(next, null, 2));
+  try {
+    fs.mkdirSync(HOME, { recursive: true });
+    fs.writeFileSync(CONFIG, JSON.stringify(next, null, 2));
+  } catch { console.log("!!   Настройки не сохранены: нет доступа к " + HOME); }
   return next;
 }
+
+// Codex sets this for every command it runs. Codex started from Claude Code also has CLAUDE* variables, so check Codex first.
+export const IN_CODEX = "CODEX_THREAD_ID" in process.env;
 
 // Runs a program without a shell. Never throws.
 export function run(cmd, args = [], opts = {}) {

@@ -1,7 +1,7 @@
 // Checks this computer and updates the skill. Installs nothing and changes no system settings.
 // usage: node setup.mjs [--no-update]
 import path from "node:path";
-import { SKILL, HOME, SHARE, WIN, MAC, PROJECTS, run, runShim, readConfig, saveConfig, findBase, hardware, hwEncoder, hasApiKey, codexState, bool } from "./lib.mjs";
+import { IN_CODEX, SKILL, HOME, SHARE, WIN, MAC, PROJECTS, run, runShim, readConfig, saveConfig, findBase, hardware, hwEncoder, hasApiKey, codexState, bool } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const lines = [], todo = [];
@@ -14,6 +14,7 @@ if (!bool(args, "--no-update")) {
 }
 
 // 2. hardware and tools
+lines.push(`     Программа: ${IN_CODEX ? "Codex, прочитай rules/13_codex.md" : "не Codex"}`);
 const hw = hardware();
 lines.push(`     Компьютер: ${hw.os}, ${hw.cpu}, потоков ${hw.threads}, память ${hw.ramGB} ГБ, видео: ${hw.gpus.join(" + ") || "?"}`);
 
@@ -50,8 +51,9 @@ if (!base.postava || !base.kegel) {
 }
 
 // 4. image generation
-const cx = codexState();
-row(cx.login === "chatgpt", "Codex (генерация по подписке)", !cx.installed ? "не установлен" : cx.login === "chatgpt" ? `вход через ChatGPT, ${cx.version}` : cx.login === "api-key" ? "вошёл по API-ключу, нужен вход через ChatGPT" : "не выполнен вход");
+const cx = IN_CODEX ? null : codexState();
+if (IN_CODEX) row(true, "Генерация по подписке", "ты уже в Codex, встроенный image_gen прямо в этой сессии");
+else row(cx.login === "chatgpt", "Codex (генерация по подписке)", !cx.installed ? "не установлен" : cx.login === "chatgpt" ? `вход через ChatGPT, ${cx.version}` : cx.login === "api-key" ? "вошёл по API-ключу, нужен вход через ChatGPT" : "не выполнен вход");
 const key = hasApiKey();
 row(key, "OpenAI API", key ? "ключ есть в среде" : "у тебя нет API");
 
@@ -64,5 +66,6 @@ saveConfig({ base: { ...cfg.base, ...Object.fromEntries(Object.entries(base).fil
 
 console.log(lines.join("\n"));
 console.log("     ElevenLabs: скрипт не видит, проверь инструменты elevenlabs в этой сессии");
+if (IN_CODEX && (!base.postava || !base.kegel || !hw.gpus.length)) console.log("\nВНИМАНИЕ: похоже, скрипт запущен в песочнице Codex, она прячет диск, видеокарту и интернет. Запусти его ещё раз ВНЕ песочницы (запроси разрешение), прежде чем верить строкам НЕТ.");
 if (todo.length) console.log("\nЧТО ПОСТАВИТЬ (спросив человека):\n- " + todo.join("\n- "));
 if (MAC && !run("brew", ["--version"]).ok) console.log("- Homebrew не найден: https://brew.sh");

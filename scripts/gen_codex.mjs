@@ -5,11 +5,12 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { codexState, shim, flag } from "./lib.mjs";
+import { IN_CODEX, codexState, shim, flag } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const parallel = Math.max(1, Number(flag(args, "--parallel", 2)));
 if (!args[0]) { console.error("usage: node gen_codex.mjs <jobs.json> [--parallel 2]"); process.exit(1); }
+if (IN_CODEX) { console.error("Ты уже в Codex: генерируй прямо в этой сессии встроенным image_gen, см. rules/13_codex.md"); process.exit(3); }
 const file = path.resolve(args[0]), dir = path.dirname(file);
 const jobs = JSON.parse(fs.readFileSync(file, "utf8"));
 
