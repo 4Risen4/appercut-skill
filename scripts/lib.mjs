@@ -26,6 +26,13 @@ export function saveConfig(patch) {
 // Codex sets this for every command it runs. Codex started from Claude Code also has CLAUDE* variables, so check Codex first.
 export const IN_CODEX = "CODEX_THREAD_ID" in process.env;
 
+// On Windows the Codex sandbox runs commands as a separate user that has neither the mapped drive nor its saved password.
+const user = (() => { try { return os.userInfo().username; } catch { return process.env.USERNAME || ""; } })();
+export const IN_SANDBOX = /^codexsandbox/i.test(user) || "CODEX_SANDBOX" in process.env;
+export const SANDBOX_HELP = `Диск, скорее всего, подключён, но песочница Codex его не видит: команда запущена от пользователя "${user}", а не от человека. Подключать диск заново НЕ нужно.
+1. Запроси разрешение запустить эту команду вне песочницы.
+2. Разрешение не появляется - скажи человеку: чат должен быть открыт в режиме Codex, а не ChatGPT (переключатель слева вверху), и рядом с полем ввода нужно выбрать полный доступ (Full access). Предупреди, что тогда Codex может менять любые файлы без вопросов.`;
+
 // Runs a program without a shell. Never throws.
 export function run(cmd, args = [], opts = {}) {
   const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 20000, windowsHide: true, maxBuffer: 1 << 26, ...opts });

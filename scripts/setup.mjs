@@ -1,7 +1,7 @@
 // Checks this computer and updates the skill. Installs nothing and changes no system settings.
 // usage: node setup.mjs [--no-update]
 import path from "node:path";
-import { IN_CODEX, SKILL, HOME, SHARE, WIN, MAC, PROJECTS, run, runShim, readConfig, saveConfig, findBase, hardware, hwEncoder, hasApiKey, codexState, bool } from "./lib.mjs";
+import { IN_CODEX, IN_SANDBOX, SANDBOX_HELP, SKILL, HOME, SHARE, WIN, MAC, PROJECTS, run, runShim, readConfig, saveConfig, findBase, hardware, hwEncoder, hasApiKey, codexState, bool } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const lines = [], todo = [];
@@ -44,7 +44,7 @@ for (const k of Object.keys(PROJECTS)) {
   base[k] = findBase(k);
   row(!!base[k], `База ${PROJECTS[k].title}`, base[k] || "диск не найден");
 }
-if (!base.postava || !base.kegel) {
+if ((!base.postava || !base.kegel) && !IN_SANDBOX) {
   todo.push(`Сетевой диск (нужна сеть офиса или VPN): ` + (WIN
     ? `net use ${SHARE.letter} \\\\${SHARE.host}\\${SHARE.name} /persistent:yes`
     : `open "smb://${SHARE.host}/${SHARE.name}"`) + " ; логин и пароль человек вводит сам");
@@ -66,6 +66,6 @@ saveConfig({ base: { ...cfg.base, ...Object.fromEntries(Object.entries(base).fil
 
 console.log(lines.join("\n"));
 console.log("     ElevenLabs: скрипт не видит, проверь инструменты elevenlabs в этой сессии");
-if (IN_CODEX && (!base.postava || !base.kegel || !hw.gpus.length)) console.log("\nВНИМАНИЕ: похоже, скрипт запущен в песочнице Codex, она прячет диск, видеокарту и интернет. Запусти его ещё раз ВНЕ песочницы (запроси разрешение), прежде чем верить строкам НЕТ.");
-if (todo.length) console.log("\nЧТО ПОСТАВИТЬ (спросив человека):\n- " + todo.join("\n- "));
+if (IN_SANDBOX) console.log("\nВНИМАНИЕ, ПЕСОЧНИЦА CODEX. Строкам НЕТ выше верить нельзя: она прячет диск, видеокарту и настройки.\n" + SANDBOX_HELP);
+if (todo.length && !IN_SANDBOX) console.log("\nЧТО ПОСТАВИТЬ (спросив человека):\n- " + todo.join("\n- "));
 if (MAC && !run("brew", ["--version"]).ok) console.log("- Homebrew не найден: https://brew.sh");

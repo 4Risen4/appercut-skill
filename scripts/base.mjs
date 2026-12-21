@@ -7,7 +7,7 @@ import { execFile, spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { HOME, PROJECTS, findBase, projectKey, flag, bool, run } from "./lib.mjs";
+import { IN_SANDBOX, SANDBOX_HELP, HOME, PROJECTS, findBase, projectKey, flag, bool, run } from "./lib.mjs";
 
 // Network folders are listed in parallel; Node only allows 4 file calls at once unless this is set at start.
 if (!process.env.UV_THREADPOOL_SIZE) {
@@ -23,6 +23,7 @@ const die = (m) => { console.error(m); process.exit(1); };
 if (!cmd || !key) die("usage: node base.mjs folders|list|sheet|pick <postava|kegel> ...");
 
 const base = findBase(key);
+if (!base && IN_SANDBOX) die(SANDBOX_HELP);
 if (!base) die(`База ${PROJECTS[key].title} не найдена: диск не подключён. Запусти setup.mjs, там команда подключения.`);
 const ROOT = path.join(base, "Visual_base");
 const MEDIA = /\.(mp4|mov|webm|m4v|png|jpe?g|webp|gif)$/i, VIDEO = /\.(mp4|mov|webm|m4v|gif)$/i;
