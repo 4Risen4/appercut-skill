@@ -1,6 +1,5 @@
 // Checks this computer and updates the skill. Installs nothing and changes no system settings.
 // usage: node setup.mjs [--no-update]
-import fs from "node:fs";
 import path from "node:path";
 import { SKILL, HOME, SHARE, WIN, MAC, PROJECTS, run, runShim, readConfig, saveConfig, findBase, hardware, hwEncoder, hasApiKey, codexState, bool } from "./lib.mjs";
 
@@ -8,13 +7,10 @@ const args = process.argv.slice(2);
 const lines = [], todo = [];
 const row = (ok, name, text) => lines.push(`${ok ? "OK  " : "НЕТ "} ${name}: ${text}`);
 
-// 1. skill update (fast-forward only, local edits are never overwritten)
-if (!bool(args, "--no-update") && fs.existsSync(path.join(SKILL, ".git"))) {
-  const before = run("git", ["-C", SKILL, "rev-parse", "HEAD"]).out;
-  const p = run("git", ["-C", SKILL, "pull", "--ff-only", "--quiet"], { env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
-  const after = run("git", ["-C", SKILL, "rev-parse", "HEAD"]).out;
-  if (!p.ok) lines.push("!!   Скилл: обновить не вышло (нет сети, нет доступа или есть свои правки), работаем на текущей версии");
-  else lines.push(after !== before ? "OK   Скилл: ОБНОВЛЁН, перечитай SKILL.md и нужные rules" : "OK   Скилл: последняя версия");
+// 1. skill update (update.mjs never overwrites local edits)
+if (!bool(args, "--no-update")) {
+  const u = run(process.execPath, [path.join(SKILL, "scripts", "update.mjs"), "apply"], { timeout: 90000 });
+  lines.push("Скилл: " + (u.out || "обновления не проверены"), "");
 }
 
 // 2. hardware and tools
