@@ -27,7 +27,7 @@ function one(job) {
   return new Promise((done) => {
     const refs = (job.refs || []).map((r) => path.resolve(dir, r));
     const task = `Use your BUILT-IN image generation tool. Generate exactly ONE image, at most one retry if it fails. Do not call any API directly, do not run scripts, do not write files.${refs.length ? " The attached images are references." : ""} Portrait 9:16 composition unless the prompt says otherwise. When the image is generated, reply DONE.\n\nPrompt, verbatim:\n${job.prompt}`;
-    const [c, a, o] = shim("codex", ["exec", "--json", "--skip-git-repo-check", "-s", "read-only", "-C", dir, ...refs.flatMap((r) => ["-i", r]), "-"]);
+    const [c, a, o] = shim("codex", ["exec", ...refs.flatMap((r) => ["-i", r]), "--json", "--skip-git-repo-check", "-s", "read-only", "-C", dir, "-"]);
     const p = spawn(c, a, { ...o, env, windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
     let out = "", err = "";
     p.stdout.setEncoding("utf8").on("data", (d) => (out += d));

@@ -1,5 +1,5 @@
 // Fast HyperFrames render on any computer (Windows / macOS).
-// node render.mjs bench <project dir>                      finds the fastest settings on a 4 s piece and remembers them
+// node render.mjs bench <project dir>                      finds the fastest settings on a 10 s piece and remembers them
 // node render.mjs run   <project dir> -o out.mp4 [--draft] [-- extra hyperframes flags]
 // node render.mjs compress <in.mp4> <out.mp4> [--mb 28]     720p copy for sending
 import { spawnSync } from "node:child_process";
@@ -25,12 +25,12 @@ function gpuFlags() {
   return f;
 }
 function defaults() {
-  return [...gpuFlags(), "--workers", String(safeWorkers)];
+  return [...gpuFlags(), "--workers", "auto"];
 }
-function render(dir, out, flags, more, quiet) {
+function render(dir, out, flags, more, quiet, minutes = 0) {
   const [c, a, o] = shim("npx", ["--yes", "hyperframes", "render", dir, "-o", out, "--fps", "30", ...flags, ...more]);
   const t = Date.now();
-  const r = spawnSync(c, a, { ...o, stdio: quiet ? "pipe" : "inherit", encoding: "utf8", timeout: quiet ? 5 * 60e3 : undefined, maxBuffer: 1 << 26 });
+  const r = spawnSync(c, a, { ...o, stdio: quiet ? "pipe" : "inherit", encoding: "utf8", timeout: minutes ? minutes * 60e3 : undefined, maxBuffer: 1 << 26 });
   return { ok: r.status === 0 && fs.existsSync(out), sec: (Date.now() - t) / 1000, log: `${r.stdout || ""}${r.stderr || ""}` };
 }
 
@@ -42,14 +42,16 @@ if (cmd === "bench") {
   variants.push([...g, "--workers", "auto"]);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "appercut_bench_"));
   let best = null;
-  console.log(`Тест скорости на 4 секундах ролика: ${hw.cpu}, ${hw.ramGB} ГБ, ${hw.gpus.join(" + ")}`);
-  // The first run also fills the frame cache, so it is not measured.
-  render(dir, path.join(tmp, "warm.mp4"), variants[0], ["--quality", "draft", "--start", "4", "--end", "5"], true);
+  console.log(`Тест скорости на 10 секундах ролика: ${hw.cpu}, ${hw.ramGB} ГБ, ${hw.gpus.join(" + ")}`);
+  // The first run also fills the frame cache (minutes on a long film), so it is not measured.
+  // Only the capture stage is compared: start-up time is the same for any film length and would hide the difference.
+  render(dir, path.join(tmp, "warm.mp4"), variants[0], ["--quality", "draft", "--start", "4", "--end", "5"], true, 15);
   variants.forEach((f, i) => {
-    const r = render(dir, path.join(tmp, `b${i}.mp4`), f, ["--quality", "delivery", "--start", "4", "--end", "8"], true);
-    console.log(`${r.ok ? r.sec.toFixed(1) + " с" : "не сработал"}  ${f.join(" ")}`);
+    const r = render(dir, path.join(tmp, `b${i}.mp4`), f, ["--quality", "delivery", "--start", "4", "--end", "14"], true, 5);
+    const cap = Number(r.log.match(/capture (\d+(?:\.\d+)?)s/)?.[1]) || r.sec;
+    console.log(`${r.ok ? cap.toFixed(1) + " с" : "не сработал"}  ${f.join(" ")}`);
     if (!r.ok) console.log(r.log.trim().split("\n").slice(-4).join("\n"));
-    if (r.ok && (!best || r.sec < best.sec)) best = { sec: r.sec, flags: f };
+    if (r.ok && (!best || cap < best.sec)) best = { sec: cap, flags: f };
   });
   fs.rmSync(tmp, { recursive: true, force: true });
   if (!best) die("Ни один вариант не сработал: npx hyperframes doctor");
